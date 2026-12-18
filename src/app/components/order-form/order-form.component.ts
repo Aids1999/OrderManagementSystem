@@ -17,6 +17,8 @@ export class OrderFormComponent implements OnInit {
   form: OrderForm = { title: '', description: '', deadline: '', price: 0 };
   orderId: number | null = null;
   error = '';
+  ready = false;
+  saving = false;
 
   constructor(
     private auth: AuthService,
@@ -33,37 +35,50 @@ export class OrderFormComponent implements OnInit {
     }
 
     const id = this.route.snapshot.paramMap.get('id');
-    if (id) {
+    if (!id) {
+      this.ready = true;
+      return;
+    }
+
+    // Не показываем пустые поля, пока не получили данные для редактирования.
+    try {
       this.orderId = Number(id);
-      try {
-        const order = await this.orderService.getOrder(this.orderId);
-        this.form = {
-          title: order.title,
-          description: order.description,
-          deadline: order.deadline,
-          price: order.price
-        };
-      } catch (error) {
-        this.error = apiErrorMessage(error);
+      const order = await this.orderService.getOrder(this.orderId);
+      if (order.status !== 'new') {
+        this.error = 'Редактировать можно только новый заказ';
+        return;
       }
+
+      this.form = {
+        title: order.title,
+        description: order.description,
+        deadline: order.deadline,
+        price: order.price
+      };
+      this.ready = true;
+    } catch (error) {
+      this.error = apiErrorMessage(error);
     }
   }
 
   async save(): Promise<void> {
     const user = this.auth.currentUser;
-    if (!user) {
+    if (!user || !this.ready || this.saving) {
       return;
     }
 
+    this.saving = true;
     try {
       if (this.orderId) {
         await this.orderService.updateOrder(this.orderId, this.form);
       } else {
         await this.orderService.createOrder(this.form);
       }
-      this.router.navigate(['/orders']);
+      await this.router.navigate(['/orders']);
     } catch (error) {
       this.error = apiErrorMessage(error);
+    } finally {
+      this.saving = false;
     }
   }
 }
