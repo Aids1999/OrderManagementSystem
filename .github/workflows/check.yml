@@ -1,0 +1,41 @@
+name: Проверка заказов
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Запустить временную базу
+        id: postgres
+        run: bash .github/scripts/start-postgres.sh
+      - name: Развернуть таблицы с нуля
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          PGPASSWORD: ${{ steps.postgres.outputs.password }}
+        run: |
+          psql -d postgres -v ON_ERROR_STOP=1 -f db/01_database.sql
+          psql -d orders -v ON_ERROR_STOP=1 -f db/02_schema.sql
+      - name: Проверить API и PostgreSQL
+        env:
+          PGPASSWORD: ${{ steps.postgres.outputs.password }}
+          ORDERS_TEST_DB: Host=127.0.0.1;Database=orders_test;Username=postgres
+        run: dotnet test backend/OrderManagement.sln -c Release -- RunConfiguration.TreatNoTestsAsError=true
+      - name: Остановить базу
+        if: always() && steps.postgres.outcome != 'skipped'
+        run: docker stop orders-postgres
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build -- --configuration production

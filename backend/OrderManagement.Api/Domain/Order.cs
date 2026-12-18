@@ -9,24 +9,26 @@ public enum OrderStatus
 
 public sealed class Order
 {
-    public int Id { get; }
-    public int CustomerId { get; }
-    public string Title { get; private set; }
-    public string Description { get; private set; }
-    public string Deadline { get; private set; }
+    public int Id { get; private set; }
+    public int CustomerId { get; private set; }
+    public string Title { get; private set; } = "";
+    public string Description { get; private set; } = "";
+    public DateOnly Deadline { get; private set; }
     public decimal Price { get; private set; }
     public OrderStatus Status { get; private set; }
     public int? ExecutorId { get; private set; }
 
-    public Order(int? id, int? customerId, string? title, string? description,
+    // EF заполняет свойства при чтении строки из PostgreSQL.
+    private Order() { }
+
+    public Order(int? customerId, string? title, string? description,
         string? deadline, decimal? price)
     {
-        Id = Guard.PositiveId(id, "Идентификатор заказа");
         CustomerId = Guard.PositiveId(customerId, "Идентификатор заказчика");
         Title = Guard.RequiredString(title, "Название", 100);
         Description = Guard.RequiredString(description, "Описание", 1000);
         Deadline = Guard.Date(deadline);
-        Price = Guard.PositiveNumber(price, "Стоимость");
+        Price = Guard.Price(price);
         Status = OrderStatus.New;
     }
 
@@ -39,7 +41,7 @@ public sealed class Order
         Title = Guard.RequiredString(title, "Название", 100);
         Description = Guard.RequiredString(description, "Описание", 1000);
         Deadline = Guard.Date(deadline);
-        Price = Guard.PositiveNumber(price, "Стоимость");
+        Price = Guard.Price(price);
     }
 
     public void Accept(User executor)

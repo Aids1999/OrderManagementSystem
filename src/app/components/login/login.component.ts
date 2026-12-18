@@ -12,7 +12,7 @@ import { AuthService } from '../../services/auth.service';
   templateUrl: './login.component.html'
 })
 export class LoginComponent {
-  form = { email: 'customer@mail.ru', password: '123456' };
+  form = { email: '', password: '' };
   error = '';
 
   constructor(private auth: AuthService, private router: Router) {}

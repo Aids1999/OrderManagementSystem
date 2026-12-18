@@ -84,6 +84,6 @@ dotnet test backend/OrderManagement.sln
 ## Почему репозитории являются заглушками БД
 
 Application работает только с интерфейсами `IUserRepository` и
-`IOrderRepository`. Сейчас их реализуют `InMemoryUserRepository` и
+`IOrderRepository`. В ветке lab3-backend их реализуют `InMemoryUserRepository` и
 `InMemoryOrderRepository`. Позже можно добавить PostgreSQL-реализацию, не меняя
 контроллеры, Domain и Angular-компоненты.

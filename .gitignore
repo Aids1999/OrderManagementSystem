@@ -4,3 +4,14 @@ dist/
 bin/
 obj/
 .vs/
+.vscode/
+.idea/
+.env
+.env.*
+*.pem
+*.pfx
+*.key
+*.pgpass
+appsettings.Local.json
+*.user
+TestResults/
