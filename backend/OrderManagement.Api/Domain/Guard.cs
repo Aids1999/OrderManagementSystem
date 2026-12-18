@@ -11,6 +11,9 @@ public static class Guard
             throw new DomainException($"{field} обязательно");
 
         var result = value.Trim();
+        if (result.Contains('\0'))
+            throw new DomainException($"{field} содержит недопустимый символ");
+
         if (result.Length > maxLength)
             throw new DomainException($"{field} не должно быть длиннее {maxLength} символов");
 
@@ -34,10 +37,10 @@ public static class Guard
 
     public static string Password(string? value)
     {
-        var result = RequiredString(value, "Пароль", 100);
-        if (result.Length < 6)
-            throw new DomainException("Пароль должен содержать не меньше 6 символов");
-        return result;
+        // Пробелы в пароле значимы, поэтому здесь не вызываем Trim().
+        if (string.IsNullOrWhiteSpace(value) || value.Length is < 8 or > 100)
+            throw new DomainException("Длина пароля должна быть от 8 до 100 символов");
+        return value;
     }
 
     public static int PositiveId(int? value, string field)
@@ -47,19 +50,21 @@ public static class Guard
         return value.Value;
     }
 
-    public static decimal PositiveNumber(decimal? value, string field)
+    public static decimal Price(decimal? value)
     {
         if (value is null or <= 0)
-            throw new DomainException($"{field} должно быть положительным числом");
+            throw new DomainException("Стоимость должна быть положительной");
+        if (value > 9999999999.99m || decimal.Round(value.Value, 2) != value)
+            throw new DomainException("Сумма должна помещаться в 10 цифр до запятой и 2 после");
         return value.Value;
     }
 
-    public static string Date(string? value)
+    public static DateOnly Date(string? value)
     {
         var result = RequiredString(value, "Срок", 10);
         if (!DateOnly.TryParseExact(result, "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out _))
+                DateTimeStyles.None, out var date))
             throw new DomainException("Срок должен быть датой в формате ГГГГ-ММ-ДД");
-        return result;
+        return date;
     }
 }

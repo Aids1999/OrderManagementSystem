@@ -14,12 +14,12 @@ public sealed class OrderService(IOrderRepository orders, IUserRepository users)
         var user = FindUser(userId);
         var page = Guard.PositiveId(pageValue, "Номер страницы");
         var pageSize = Guard.PositiveId(pageSizeValue, "Размер страницы");
+        if ((long)(page - 1) * pageSize > int.MaxValue)
+            throw new DomainException("Слишком большой номер страницы");
         if (pageSize > 100)
             throw new DomainException("Размер страницы не должен превышать 100");
 
-        var query = user.Role == UserRole.Customer
-            ? new OrderQuery(user.Id, null, false, ParseStatus(statusValue), page, pageSize)
-            : new OrderQuery(null, user.Id, true, ParseStatus(statusValue), page, pageSize);
+        var query = new OrderQuery(user, ParseStatus(statusValue), page, pageSize);
 
         var result = orders.FindPage(query);
         return new PageResponse<OrderResponse>(
@@ -53,7 +53,7 @@ public sealed class OrderService(IOrderRepository orders, IUserRepository users)
         if (user.Role != UserRole.Customer)
             throw new AppException(403, "Заказы создаёт только заказчик");
 
-        var order = new Order(orders.NextId(), user.Id, request.Title, request.Description,
+        var order = new Order(user.Id, request.Title, request.Description,
             request.Deadline, request.Price);
         orders.Add(order);
         return order.ToResponse();
@@ -70,7 +70,7 @@ public sealed class OrderService(IOrderRepository orders, IUserRepository users)
             throw new AppException(403, "Изменять можно только свой новый заказ");
 
         order.Update(request.Title, request.Description, request.Deadline, request.Price, user);
-        orders.Update(order);
+        orders.SaveChanges();
     }
 
     public void Delete(int? id, int? userId)
@@ -80,7 +80,7 @@ public sealed class OrderService(IOrderRepository orders, IUserRepository users)
         if (user.Id != order.CustomerId || order.Status != OrderStatus.New)
             throw new AppException(403, "Удалять можно только свой новый заказ");
 
-        orders.Delete(order.Id);
+        orders.Delete(order);
     }
 
     public void ChangeStatus(int? id, StatusRequest? request)
@@ -98,7 +98,7 @@ public sealed class OrderService(IOrderRepository orders, IUserRepository users)
         else
             throw new DomainException("Допустимый статус: in_progress или completed");
 
-        orders.Update(order);
+        orders.SaveChanges();
     }
 
     private User FindUser(int? id)

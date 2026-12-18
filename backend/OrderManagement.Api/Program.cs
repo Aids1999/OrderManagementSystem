@@ -1,4 +1,8 @@
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using OrderManagement.Api.Application;
+using OrderManagement.Api.Domain;
 using OrderManagement.Api.Application.Repositories;
 using OrderManagement.Api.Application.Services;
 using OrderManagement.Api.Infrastructure;
@@ -11,15 +15,18 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddSingleton<InMemoryUserRepository>();
-builder.Services.AddSingleton<InMemoryOrderRepository>();
-builder.Services.AddSingleton<IUserRepository>(provider =>
-    provider.GetRequiredService<InMemoryUserRepository>());
-builder.Services.AddSingleton<IOrderRepository>(provider =>
-    provider.GetRequiredService<InMemoryOrderRepository>());
-builder.Services.AddSingleton<AuthService>();
-builder.Services.AddSingleton<ProfileService>();
-builder.Services.AddSingleton<OrderService>();
+// SQL и EF используют один пул подключений к одной базе.
+var connection = builder.Configuration.GetConnectionString("Orders")
+    ?? throw new InvalidOperationException("Укажите ConnectionStrings__Orders");
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connection));
+builder.Services.AddDbContext<OrdersDbContext>((services, options) =>
+    options.UseNpgsql(services.GetRequiredService<NpgsqlDataSource>()));
+
+builder.Services.AddScoped<IUserRepository, SqlUserRepository>();
+builder.Services.AddScoped<IOrderRepository, EfOrderRepository>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<ProfileService>();
+builder.Services.AddScoped<OrderService>();
 
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins("http://localhost:4200", "http://127.0.0.1:4200")
@@ -28,11 +35,28 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 
 var app = builder.Build();
 
+// Создать исполнителя можно только с консоли сервера.
+if (args.Contains("--add-executor"))
+{
+    using var scope = app.Services.CreateScope();
+    var auth = scope.ServiceProvider.GetRequiredService<AuthService>();
+    var account = new RegisterRequest("Исполнитель", builder.Configuration["ExecutorEmail"],
+        builder.Configuration["ExecutorPassword"]);
+    auth.Register(account, UserRole.Executor);
+    Console.WriteLine("Исполнитель добавлен");
+    return;
+}
+
 app.UseMiddleware<ErrorHandlerMiddleware>();
 app.UseCors();
-app.UseSwagger();
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 app.MapControllers();
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 app.Run();
+
+public partial class Program { }

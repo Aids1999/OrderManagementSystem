@@ -14,7 +14,7 @@ public static class Mappings
         order.Id,
         order.Title,
         order.Description,
-        order.Deadline,
+        order.Deadline.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
         order.Price,
         order.Status switch
         {
