@@ -1,0 +1,34 @@
+name: Быстрые тесты
+on:
+  push:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  domain:
+    name: Правила заказов
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test backend/OrderManagement.sln -c Release --filter "Category!=PostgreSQL" -- RunConfiguration.TreatNoTestsAsError=true
+
+  client:
+    name: Сессия и заказы в Angular
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test

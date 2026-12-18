@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src/app",
+    "outDir": "dist/tests",
+    "noEmitOnError": true
+  },
+  "files": [
+    "src/app/services/auth.service.ts",
+    "src/app/components/order-list/order-list.component.ts"
+  ]
+}

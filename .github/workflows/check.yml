@@ -1,11 +1,31 @@
-name: Проверка заказов
-on: [push, pull_request]
+name: Проверка PR
+on:
+  pull_request:
 
 permissions:
   contents: read
 
 jobs:
-  check:
+  unit:
+    name: Быстрые тесты
+    uses: ./.github/workflows/unit.yml
+
+  build:
+    name: Сборка Angular
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build -- --configuration production
+
+  integration:
+    name: API и PostgreSQL
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,13 +49,7 @@ jobs:
         env:
           PGPASSWORD: ${{ steps.postgres.outputs.password }}
           ORDERS_TEST_DB: Host=127.0.0.1;Database=orders_test;Username=postgres
-        run: dotnet test backend/OrderManagement.sln -c Release -- RunConfiguration.TreatNoTestsAsError=true
+        run: dotnet test backend/OrderManagement.sln -c Release --filter "Category=PostgreSQL" -- RunConfiguration.TreatNoTestsAsError=true
       - name: Остановить базу
         if: always() && steps.postgres.outcome != 'skipped'
         run: docker stop orders-postgres
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build -- --configuration production

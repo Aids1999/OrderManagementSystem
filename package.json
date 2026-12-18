@@ -2,9 +2,11 @@
   "name": "order-management-system",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
+    "test": "tsc -p tsconfig.tests.json && node --test tests/auth.test.mjs tests/orders.test.mjs",
     "backend:start": "dotnet run --project backend/OrderManagement.Api",
     "backend:build": "dotnet build backend/OrderManagement.sln",
     "backend:test": "dotnet test backend/OrderManagement.sln"
