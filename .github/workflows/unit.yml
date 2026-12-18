@@ -20,7 +20,7 @@ jobs:
       - run: dotnet test backend/OrderManagement.sln -c Release --filter "Category!=PostgreSQL" -- RunConfiguration.TreatNoTestsAsError=true
 
   client:
-    name: Вход и выход в Angular
+    name: Сессия и заказы в Angular
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
