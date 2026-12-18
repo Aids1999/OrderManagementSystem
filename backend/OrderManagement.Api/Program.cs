@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using OrderManagement.Api.Application;
@@ -33,6 +35,24 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
         .AllowAnyHeader()
         .AllowAnyMethod()));
 
+var secret = builder.Configuration["JwtKey"]
+    ?? throw new InvalidOperationException("Передайте JwtKey через переменные окружения");
+var tokens = new TokenService(secret);
+builder.Services.AddSingleton(tokens);
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false; // Сохраняем имена полей sub и role.
+        options.TokenValidationParameters = tokens.ValidationRules();
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    // Новый метод по умолчанию требует входа. Исключения помечаем явно.
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
+
 var app = builder.Build();
 
 // Создать исполнителя можно только с консоли сервера.
@@ -49,13 +69,16 @@ if (args.Contains("--add-executor"))
 
 app.UseMiddleware<ErrorHandlerMiddleware>();
 app.UseCors();
+app.UseAuthentication(); // Проверяем подпись и срок действия токена.
+app.UseAuthorization();  // Сопоставляем роль с требованием метода.
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 app.MapControllers();
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
 app.Run();
 

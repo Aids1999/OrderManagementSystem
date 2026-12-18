@@ -43,7 +43,7 @@ export class OrderFormComponent implements OnInit {
     // Не показываем пустые поля, пока не получили данные для редактирования.
     try {
       this.orderId = Number(id);
-      const order = await this.orderService.getOrder(this.orderId, user.id);
+      const order = await this.orderService.getOrder(this.orderId);
       if (order.status !== 'new') {
         this.error = 'Редактировать можно только новый заказ';
         return;
@@ -70,9 +70,9 @@ export class OrderFormComponent implements OnInit {
     this.saving = true;
     try {
       if (this.orderId) {
-        await this.orderService.updateOrder(this.orderId, this.form, user.id);
+        await this.orderService.updateOrder(this.orderId, this.form);
       } else {
-        await this.orderService.createOrder(this.form, user.id);
+        await this.orderService.createOrder(this.form);
       }
       await this.router.navigate(['/orders']);
     } catch (error) {

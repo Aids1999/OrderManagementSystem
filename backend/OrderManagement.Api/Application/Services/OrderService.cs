@@ -44,12 +44,12 @@ public sealed class OrderService(IOrderRepository orders, IUserRepository users)
         return order.ToResponse();
     }
 
-    public OrderResponse Create(OrderRequest? request)
+    public OrderResponse Create(int userId, OrderRequest? request)
     {
         if (request is null)
             throw new DomainException("Данные заказа обязательны");
 
-        var user = FindUser(request.UserId);
+        var user = FindUser(userId);
         if (user.Role != UserRole.Customer)
             throw new AppException(403, "Заказы создаёт только заказчик");
 
@@ -59,12 +59,12 @@ public sealed class OrderService(IOrderRepository orders, IUserRepository users)
         return order.ToResponse();
     }
 
-    public void Update(int? id, OrderRequest? request)
+    public void Update(int? id, int userId, OrderRequest? request)
     {
         if (request is null)
             throw new DomainException("Данные заказа обязательны");
 
-        var user = FindUser(request.UserId);
+        var user = FindUser(userId);
         var order = FindOrder(id);
         if (user.Id != order.CustomerId || order.Status != OrderStatus.New)
             throw new AppException(403, "Изменять можно только свой новый заказ");
@@ -83,13 +83,17 @@ public sealed class OrderService(IOrderRepository orders, IUserRepository users)
         orders.Delete(order);
     }
 
-    public void ChangeStatus(int? id, StatusRequest? request)
+    public void ChangeStatus(int? id, int userId, StatusRequest? request)
     {
         if (request is null)
             throw new DomainException("Новый статус обязателен");
 
-        var user = FindUser(request.UserId);
+        var user = FindUser(userId);
         var order = FindOrder(id);
+
+        // Даже исполнитель не может завершить заказ, который принял кто-то другой.
+        if (user.Role != UserRole.Executor || (order.ExecutorId != null && order.ExecutorId != user.Id))
+            throw new AppException(403, "Этот заказ вам недоступен");
 
         if (request.Status == "in_progress")
             order.Accept(user);

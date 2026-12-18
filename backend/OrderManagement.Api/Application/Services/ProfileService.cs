@@ -10,12 +10,12 @@ public sealed class ProfileService(IUserRepository users)
         return FindUser(userId).ToResponse();
     }
 
-    public UserResponse Update(ProfileRequest? request)
+    public UserResponse Update(int userId, ProfileRequest? request)
     {
         if (request is null)
             throw new DomainException("Данные профиля обязательны");
 
-        var user = FindUser(request.UserId);
+        var user = FindUser(userId);
         var email = Guard.Email(request.Email);
         var otherUser = users.FindByEmail(email);
 

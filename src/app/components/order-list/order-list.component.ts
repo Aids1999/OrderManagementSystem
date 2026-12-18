@@ -48,7 +48,7 @@ export class OrderListComponent implements OnInit {
     this.loading = true;
     this.error = '';
     try {
-      const result = await this.orderService.getOrders(this.user.id, this.filter, this.page);
+      const result = await this.orderService.getOrders(this.filter, this.page);
       // За время загрузки пользователь мог выбрать другой фильтр.
       if (request !== this.lastRequest) {
         return;
@@ -87,7 +87,7 @@ export class OrderListComponent implements OnInit {
   async deleteOrder(id: number): Promise<void> {
     if (this.user) {
       try {
-        await this.orderService.deleteOrder(id, this.user.id);
+        await this.orderService.deleteOrder(id);
         await this.loadOrders();
       } catch (error) {
         this.error = apiErrorMessage(error);
@@ -98,7 +98,7 @@ export class OrderListComponent implements OnInit {
   async acceptOrder(id: number): Promise<void> {
     if (this.user) {
       try {
-        await this.orderService.acceptOrder(id, this.user.id);
+        await this.orderService.acceptOrder(id);
         await this.loadOrders();
       } catch (error) {
         this.error = apiErrorMessage(error);
@@ -109,7 +109,7 @@ export class OrderListComponent implements OnInit {
   async completeOrder(id: number): Promise<void> {
     if (this.user) {
       try {
-        await this.orderService.completeOrder(id, this.user.id);
+        await this.orderService.completeOrder(id);
         await this.loadOrders();
       } catch (error) {
         this.error = apiErrorMessage(error);

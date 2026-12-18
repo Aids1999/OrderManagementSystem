@@ -9,14 +9,14 @@ namespace OrderManagement.Api.Controllers;
 public sealed class ProfileController(ProfileService service) : ControllerBase
 {
     [HttpGet]
-    public ActionResult<UserResponse> Get([FromQuery] int? userId)
+    public ActionResult<UserResponse> Get()
     {
-        return Ok(service.Get(userId));
+        return Ok(service.Get(User.GetId()));
     }
 
     [HttpPut]
     public ActionResult<UserResponse> Update(ProfileRequest request)
     {
-        return Ok(service.Update(request));
+        return Ok(service.Update(User.GetId(), request));
     }
 }
