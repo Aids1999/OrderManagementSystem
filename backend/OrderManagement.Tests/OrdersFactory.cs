@@ -11,6 +11,8 @@ public sealed class OrdersFactory : WebApplicationFactory<Program>
         ?? throw new InvalidOperationException("Задайте ORDERS_TEST_DB для проверки PostgreSQL");
     private readonly string schema = "test_" + Guid.NewGuid().ToString("N");
 
+    public string Key { get; } = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+
     public string Connection => new NpgsqlConnectionStringBuilder(server)
     {
         SearchPath = schema, Pooling = false
@@ -26,6 +28,7 @@ public sealed class OrdersFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Orders", Connection);
+        builder.UseSetting("JwtKey", Key);
     }
 
     protected override void Dispose(bool disposing)

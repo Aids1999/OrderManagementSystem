@@ -4,16 +4,17 @@ public sealed record LoginRequest(string? Email, string? Password);
 
 public sealed record RegisterRequest(string? Name, string? Email, string? Password);
 
-public sealed record ProfileRequest(int? UserId, string? Name, string? Email);
+public sealed record ProfileRequest(string? Name, string? Email);
 
 public sealed record OrderRequest(
-    int? UserId,
     string? Title,
     string? Description,
     string? Deadline,
     decimal? Price);
 
-public sealed record StatusRequest(int? UserId, string? Status);
+public sealed record StatusRequest(string? Status);
+
+public sealed record SessionResponse(UserResponse User, string Token);
 
 public sealed record UserResponse(int Id, string Name, string Email, string Role);
 

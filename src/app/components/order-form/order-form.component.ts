@@ -36,7 +36,7 @@ export class OrderFormComponent implements OnInit {
     if (id) {
       this.orderId = Number(id);
       try {
-        const order = await this.orderService.getOrder(this.orderId, user.id);
+        const order = await this.orderService.getOrder(this.orderId);
         this.form = {
           title: order.title,
           description: order.description,
@@ -57,9 +57,9 @@ export class OrderFormComponent implements OnInit {
 
     try {
       if (this.orderId) {
-        await this.orderService.updateOrder(this.orderId, this.form, user.id);
+        await this.orderService.updateOrder(this.orderId, this.form);
       } else {
-        await this.orderService.createOrder(this.form, user.id);
+        await this.orderService.createOrder(this.form);
       }
       this.router.navigate(['/orders']);
     } catch (error) {

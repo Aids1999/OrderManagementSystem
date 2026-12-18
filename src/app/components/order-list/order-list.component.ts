@@ -43,7 +43,7 @@ export class OrderListComponent implements OnInit {
       return;
     }
     try {
-      const result = await this.orderService.getOrders(this.user.id, this.filter, this.page);
+      const result = await this.orderService.getOrders(this.filter, this.page);
       this.orders = result.items;
       this.totalPages = result.totalPages;
       this.error = '';
@@ -65,7 +65,11 @@ export class OrderListComponent implements OnInit {
   async deleteOrder(id: number): Promise<void> {
     if (this.user) {
       try {
-        await this.orderService.deleteOrder(id, this.user.id);
+        await this.orderService.deleteOrder(id);
+        // Удалили последний заказ на странице — вернёмся на предыдущую.
+        if (this.orders.length === 1 && this.page > 1) {
+          this.page--;
+        }
         await this.loadOrders();
       } catch (error) {
         this.error = apiErrorMessage(error);
@@ -76,7 +80,7 @@ export class OrderListComponent implements OnInit {
   async acceptOrder(id: number): Promise<void> {
     if (this.user) {
       try {
-        await this.orderService.acceptOrder(id, this.user.id);
+        await this.orderService.acceptOrder(id);
         await this.loadOrders();
       } catch (error) {
         this.error = apiErrorMessage(error);
@@ -87,7 +91,7 @@ export class OrderListComponent implements OnInit {
   async completeOrder(id: number): Promise<void> {
     if (this.user) {
       try {
-        await this.orderService.completeOrder(id, this.user.id);
+        await this.orderService.completeOrder(id);
         await this.loadOrders();
       } catch (error) {
         this.error = apiErrorMessage(error);
