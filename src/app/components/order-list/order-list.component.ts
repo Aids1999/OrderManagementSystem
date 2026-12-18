@@ -66,6 +66,10 @@ export class OrderListComponent implements OnInit {
     if (this.user) {
       try {
         await this.orderService.deleteOrder(id, this.user.id);
+        // Удалили последний заказ на странице — вернёмся на предыдущую.
+        if (this.orders.length === 1 && this.page > 1) {
+          this.page--;
+        }
         await this.loadOrders();
       } catch (error) {
         this.error = apiErrorMessage(error);
