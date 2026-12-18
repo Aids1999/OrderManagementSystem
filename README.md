@@ -115,3 +115,25 @@ $env:ORDERS_TEST_DB = 'Host=127.0.0.1;Database=orders_test;Username=postgres'
 dotnet test backend/OrderManagement.sln
 npm run build
 ```
+
+## Лабораторная № 6. GitHub Actions
+
+При push [unit.yml](.github/workflows/unit.yml) запускает быстрые тесты. При открытии или обновлении PR [check.yml](.github/workflows/check.yml) вызывает тот же набор и добавляет ещё две задачи. Вкладка Actions показывает результат каждой отдельно.
+
+| Проверка | Какую ошибку обнаружит |
+| --- | --- |
+| [Правила заказов](backend/OrderManagement.Tests/OrderTests.cs) | Неверная цена или дата, попытка завершить чужой заказ |
+| [Сессия Angular](tests/auth.test.mjs) | Потеря токена при 403, передача его на чужой сайт или выход из новой сессии из-за старого ответа |
+| Сборка Angular | Ошибки TypeScript или привязки полей в HTML |
+| [API и PostgreSQL](backend/OrderManagement.Tests/ApiTests.cs) | Ошибки схемы, работы репозиториев и прав доступа |
+
+Для проверки API [скрипт](.github/scripts/start-postgres.sh) запускает PostgreSQL 16 с новым паролем, скрывает его в журнале и проверяет подключение запросом `SELECT 1`. После проверки контейнер удаляется. База на компьютере разработчика не используется. Автоматической публикации сайта нет.
+
+Для повтора локально выполните `npm ci`, затем в окне с параметрами тестовой БД запустите команды из корня проекта.
+
+```powershell
+dotnet test backend/OrderManagement.sln -c Release --filter "Category!=PostgreSQL" -- RunConfiguration.TreatNoTestsAsError=true
+npm test
+npm run build -- --configuration production
+dotnet test backend/OrderManagement.sln -c Release --filter "Category=PostgreSQL" -- RunConfiguration.TreatNoTestsAsError=true
+```
