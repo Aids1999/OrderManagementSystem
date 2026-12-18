@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { apiErrorMessage } from '../../api.config';
+import { apiErrorMessage } from '../../api.config.js';
 import { Order, OrderStatus, User } from '../../models';
 import { AuthService } from '../../services/auth.service';
 import { OrderService } from '../../services/order.service';
@@ -19,6 +19,8 @@ export class OrderListComponent implements OnInit {
   page = 1;
   totalPages = 0;
   error = '';
+  loading = false;
+  private lastRequest = 0;
 
   constructor(
     public auth: AuthService,
@@ -42,13 +44,33 @@ export class OrderListComponent implements OnInit {
     if (!this.user) {
       return;
     }
+    const request = ++this.lastRequest;
+    this.loading = true;
+    this.error = '';
     try {
       const result = await this.orderService.getOrders(this.user.id, this.filter, this.page);
+      // За время загрузки пользователь мог выбрать другой фильтр.
+      if (request !== this.lastRequest) {
+        return;
+      }
+
+      // После удаления или смены статуса последняя страница может исчезнуть.
+      const lastPage = Math.max(1, result.totalPages);
+      if (this.page > lastPage) {
+        this.page = lastPage;
+        return this.loadOrders();
+      }
+
       this.orders = result.items;
       this.totalPages = result.totalPages;
-      this.error = '';
     } catch (error) {
-      this.error = apiErrorMessage(error);
+      if (request === this.lastRequest) {
+        this.error = apiErrorMessage(error);
+      }
+    } finally {
+      if (request === this.lastRequest) {
+        this.loading = false;
+      }
     }
   }
 
@@ -66,10 +88,6 @@ export class OrderListComponent implements OnInit {
     if (this.user) {
       try {
         await this.orderService.deleteOrder(id, this.user.id);
-        // Удалили последний заказ на странице — вернёмся на предыдущую.
-        if (this.orders.length === 1 && this.page > 1) {
-          this.page--;
-        }
         await this.loadOrders();
       } catch (error) {
         this.error = apiErrorMessage(error);

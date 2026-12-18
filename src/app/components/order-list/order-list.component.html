@@ -15,7 +15,8 @@
 
   <p class="error" *ngIf="error">{{ error }}</p>
 
-  <div class="orders">
+  <p *ngIf="loading">Загружаем заказы…</p>
+  <div class="orders" *ngIf="!loading">
     <article *ngFor="let order of orders">
       <div>
         <h2>{{ order.title }}</h2>
@@ -34,10 +35,10 @@
                 type="button" (click)="completeOrder(order.id)">Завершить</button>
       </div>
     </article>
-    <p *ngIf="orders.length === 0">Заказов пока нет.</p>
+    <p *ngIf="!error && orders.length === 0">Заказов пока нет.</p>
   </div>
 
-  <div class="pagination" *ngIf="totalPages > 1">
+  <div class="pagination" *ngIf="!loading && totalPages > 1">
     <button type="button" [disabled]="page === 1" (click)="changePage(-1)">Назад</button>
     <span>Страница {{ page }} из {{ totalPages }}</span>
     <button type="button" [disabled]="page === totalPages" (click)="changePage(1)">Вперёд</button>
